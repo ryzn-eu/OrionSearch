@@ -104,6 +104,7 @@ function card(r, feed) {
     a.rel = "noopener noreferrer";
     a.target = "_blank";
   }
+  if (feed) box.dataset.publisher = r.source;
   if (feed && r.image) {
     const img = el("img");
     img.alt = "";
@@ -182,7 +183,7 @@ $("#saved").onclick = showSaved;
 function renderFeed(tab = "In primo piano") {
   reset("home");
   heading(
-    "Da leggere",
+    news[0]?.archived ? "Notizie salvate" : "Notizie",
     new Date().toLocaleDateString("it-IT", {
       weekday: "long",
       day: "numeric",
@@ -349,9 +350,10 @@ document.onkeydown = (e) => {
 };
 home();
 
-function promoCalendar(){
- const today=new Date()
- document.querySelector('.promo').hidden=today.getMonth()===11 && today.getDate()>=26 && today.getDate()<=30
+function promoCalendar() {
+  const today = new Date();
+  document.querySelector(".promo").hidden =
+    today.getMonth() === 11 && today.getDate() >= 26 && today.getDate() <= 30;
 }
-promoCalendar()
-setInterval(promoCalendar,15000)
+promoCalendar();
+setInterval(promoCalendar, 15000);

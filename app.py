@@ -1,8 +1,10 @@
 import calendar
+import json
 import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor, wait
+from pathlib import Path
 from threading import Lock
 from urllib.parse import urlsplit
 
@@ -40,8 +42,13 @@ lock = Lock()
 @app.after_request
 def secure(r):
     ancestors = "'none'"
-    if app.config.get("CHATGPT_PREVIEW") and request.environ.get("SERVER_PORT") == "3000":
-        ancestors = "'self' https://chatgpt.com https://*.chatgpt.com https://chatgpt.site"
+    if (
+        app.config.get("CHATGPT_PREVIEW")
+        and request.environ.get("SERVER_PORT") == "3000"
+    ):
+        ancestors = (
+            "'self' https://chatgpt.com https://*.chatgpt.com https://chatgpt.site"
+        )
     r.headers.update(
         {
             "Referrer-Policy": "no-referrer",
@@ -123,7 +130,15 @@ def news():
             for n, j in jobs.items():
                 if j.done() and not j.exception() and j.result():
                     cache[n] = j.result()
-            cache["until"] = time.time() + 600
+            cache["until"] = time.time() + (
+                600 if any(cache.get(n) for n in feeds) else 60
+            )
+    if not any(cache.get(n) for n in feeds):
+        snapshot = Path(app.root_path) / "news.json"
+        if snapshot.exists():
+            return jsonify(
+                [dict(item, archived=True) for item in json.loads(snapshot.read_text())]
+            )
     return jsonify(
         sorted(
             [
@@ -283,3 +298,22 @@ def picture(key):
                 except requests.RequestException:
                     abort(502)
     abort(404)
+
+
+@app.before_request
+def preview_feed():
+    """Use the local Compose feed cache when configured for a Cloud preview."""
+    if not (app.config.get("CHATGPT_PREVIEW") and app.config.get("LOCAL_FEED_SERVICE")):
+        return
+    if request.method != "GET" or not re.fullmatch(
+        r"/api/(news|image/[0-9a-f]{64})", request.path
+    ):
+        return
+    try:
+        feed = requests.get(
+            "http://127.0.0.1:8177" + request.path, timeout=10, allow_redirects=False
+        )
+        if feed.status_code == 200 and (request.path != "/api/news" or feed.json()):
+            return Response(feed.content, content_type=feed.headers["Content-Type"])
+    except (requests.RequestException, ValueError):
+        pass

@@ -93,7 +93,12 @@
   const dock = document.createElement("div");
   dock.append(link, hide);
   root.append(css, note, dock);
-  document.body.append(host);
+  document.querySelector("header").prepend(host);
+  const follow = () => {
+    dock.hidden = window.scrollY < 480 || dock.dataset.closed === "yes";
+  };
+  follow();
+  window.addEventListener("scroll", follow, { passive: true });
   let prev = "",
     dismissed = new Set();
   function refresh() {
@@ -120,6 +125,7 @@
       dismissed.add(key);
     };
     hide.onclick = () => {
+      dock.dataset.closed = "yes";
       dock.hidden = true;
     };
   }

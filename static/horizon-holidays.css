@@ -86,3 +86,33 @@ button:hover {
     display: none;
   }
 }
+:host {
+  position: static;
+  display: block;
+}
+aside {
+  margin: 0 auto 6px;
+  max-width: fit-content;
+  padding: 0 6px 0 16px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  background: #08172966;
+  border: 1px solid #ffffff30;
+  color: #ffe4ad;
+  border-radius: 32px;
+  backdrop-filter: blur(16px);
+}
+div {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 90;
+}
+@media (max-width: 600px) {
+  aside {
+    font-size: 12px;
+    max-width: 94%;
+    margin-bottom: 14px;
+  }
+}
