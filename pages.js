@@ -1,5 +1,5 @@
 // Static provider adapter for GitHub Pages. No secrets in the browser.
-async function staticSearch(data) {
+async function fallbackSearch(data) {
   const q = data.get("q"),
     page = Number(data.get("page")),
     errors = [],
@@ -81,4 +81,57 @@ async function staticSearch(data) {
     );
   }
   return Response.json({ rows, errors, suggest: [] });
+}
+
+
+function canonical(raw) {
+  try {
+    const u=new URL(raw);
+    if(!/^https?:$/.test(u.protocol)||u.username||u.password)return '';
+    for(const k of [...u.searchParams.keys()])if(/^(utm_.*|fbclid|gclid|msclkid|mc_cid|mc_eid|yclid)$/i.test(k))u.searchParams.delete(k);
+    u.searchParams.sort();
+    return u.host.replace(/^www\./,'')+u.pathname.replace(/\/(index\.html?)?$/i,'')+u.search;
+  }catch{return ''}
+}
+function uniqueRows(items){
+  const urls=new Set(),titles=new Set(),rows=[];
+  for(const item of items){
+    const key=canonical(item.url);
+    if(!key||urls.has(key)||!item.title)continue;
+    const title=key.split('/')[0]+' '+item.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    if(item.title.length>22&&titles.has(title)&&!item.kind)continue;
+    urls.add(key);titles.add(title);rows.push(item)
+  }
+  return rows
+}
+async function staticSearch(data){
+  const q=data.get('q'), page=Number(data.get('page'));
+  let rows=[], corrected='',offline=false;
+  try {
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8500);
+    try {
+      const r=await fetch('https://orion-search-api.se-02-ba-bro.workers.dev/search?'+new URLSearchParams({q,page}),{referrerPolicy:'no-referrer',signal:controller.signal});
+      if(!r.ok)throw Error();
+      const d=await r.json();rows=d.rows;corrected=d.corrected||'';
+      if(!Array.isArray(rows)||!rows.length)throw Error()
+    }finally{clearTimeout(timeout)}
+  }catch{
+    offline=true;
+    const copy=new URLSearchParams(data);
+    if(/\bnatle\b/i.test(q)){corrected=q.replace(/\bnatle\b/ig,'natale');copy.set('q',corrected)}
+    try{rows=(await (await fallbackSearch(copy)).json()).rows}catch{rows=[]}
+  }
+  if(page===1){
+    const term=(corrected||q).toLowerCase().trim();
+    const local=[
+      ['Orion! – Ricerca sul web','https://orionsearch.it/','orionsearch.it','Cerca sul web, tra immagini, libri e notizie.'],
+      ['Horizon Santa Tracker','https://sb-horizon.eu/santatracker/','santa tracker natale babbo natale santatracker','Segui in 3D il viaggio della slitta di Babbo Natale.'],
+      ['Natale – Enciclopedia','https://it.wikipedia.org/wiki/Natale','natale','Storia e tradizioni della festa del 25 dicembre.'],
+      ['Orion AI','https://orion-ai.it/','orion ai','Assistente di Horizon.']
+    ].filter(x=>term.length>=3&&(x[2]===term||x[2].split(" ").includes(term)||x[0].toLowerCase()===term)).map(([title,url,_,text])=>({title,url,text}));
+    rows=[...local,...rows,...news.filter(r=>r.title.toLowerCase().includes(term)).map(r=>({...r,news:true}))];
+  }
+  rows=uniqueRows(rows);
+  rows.sort((a,b)=>Number(!!(a.kind||a.news))-Number(!!(b.kind||b.news)));
+  return {ok:true,json:async()=>({rows,corrected,errors:offline?[1]:[]})}
 }

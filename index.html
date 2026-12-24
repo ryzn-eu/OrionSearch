@@ -7,16 +7,16 @@
     <meta name="description" content="Orion! Il motore di ricerca gratuito di Horizon: risultati, notizie, immagini, libri e preferiti." />
     <meta name="theme-color" content="#081426" />
     <script defer src="static/horizon-holidays.js"></script>
-    <link rel="stylesheet" href="static/style.css" />
-    <script defer src="pages.js"></script>
+    <link rel="stylesheet" href="static/style.css?v=31" />
+    <script defer src="pages.js?v=31"></script>
     <script defer src="static/calendar.js"></script>
-    <script defer src="static/main.js"></script>
+    <script defer src="static/main.js?v=31"></script>
   </head>
   <body>
     <header>
       <nav>
         <a href="./" class="home">✧ &nbsp; Orion!</a
-        ><button id="saved" title="Risultati salvati">☆ <span>Salvati</span></button><button id="history" title="Ricerche recenti">◷ <span>Cronologia</span></button><button id="prefs" title="Fonti e preferenze">☷ <span>Fonti</span></button>
+        ><button id="saved" title="Risultati salvati">☆ <span>Salvati</span></button><button id="history" title="Ricerche recenti">◷ <span>Cronologia</span></button><button id="prefs" title="Preferenze">☷ <span>Opzioni</span></button>
       </nav>
       <a
         class="sky"
@@ -75,20 +75,14 @@
     </main>
     <dialog>
       <button id="close" aria-label="Chiudi">×</button>
-      <h2>Fonti di ricerca</h2>
-      <p>
-        Le parole cercate vengono inviate ai servizi selezionati. Le risposte
-        dipendono dalla loro disponibilità.
-      </p>
-      <div id="sources"></div>
-      <p>
-        Edizione GitHub Pages. La ricerca integrata usa Wikipedia, Open Library
-        e i titoli salvati. Gli altri motori si aprono in una scheda separata.
-      </p>
+      <h2>Preferenze di ricerca</h2>
+      <p>Orion invia le parole cercate a più servizi di ricerca e riunisce i risultati. La cronologia e i preferiti restano su questo dispositivo. Le icone dei siti vengono richieste a un servizio esterno tramite il solo dominio.</p>
+      <div id="sources" hidden></div>
       <label class="prefline"><input type="checkbox" id="remember"> Memorizza le ricerche sul dispositivo</label>
       <label class="prefline"><input type="checkbox" id="motion"> Riduci gli effetti visivi</label>
       <button id="apply">Applica</button>
     </dialog>
-  <script type="module" src="./portal.js"></script>
+  
 </body>
 </html>
+

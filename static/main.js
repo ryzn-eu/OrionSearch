@@ -33,13 +33,8 @@ function write(k, v) {
     alert("Salvataggio locale non disponibile");
   }
 }
-let enabled = read(
-  lite ? "pagesSources" : "engines",
-  Object.keys(sources).filter(
-    (k) => !["Ahmia", "mojeek", "startpage", "yahoo"].includes(k),
-  ),
-);
-if (lite && !read("orionSourcesV2", false)) { if (!enabled.includes("images")) enabled.push("images"); write("orionSourcesV2", true); write("pagesSources", enabled); }
+let enabled=Object.keys(sources);
+let correction="";
 let historyItems = read("orionHistory", []), remember = read("orionRemember", true), reduced = read("orionReduced", false), nextFilter = "Tutti";
 let saved = read("stars", []),
   serial = 0,
@@ -132,8 +127,17 @@ function card(r, feed) {
     : "";
   let domain = r.source || "Fonte";
   try { domain = new URL(r.url).hostname; } catch {}
+  const meta=el("small",feed?[r.source,date].filter(Boolean).join(" · "):[domain.replace(/^www\./,""),date].filter(Boolean).join(" · "));
+  if(!feed&&!r.onion){
+    const icon=el("span",domain.replace(/^www\./,"").slice(0,1).toUpperCase(),"site-icon");
+    icon.setAttribute("aria-hidden","true");
+    const logo=el("img");logo.alt="";logo.referrerPolicy="no-referrer";logo.loading="lazy";
+    logo.onload=()=>icon.classList.add("ready");logo.onerror=()=>{logo.onerror=()=>logo.remove();logo.src="https://icons.duckduckgo.com/ip3/"+encodeURIComponent(domain)+".ico"};
+    logo.src="https://www.google.com/s2/favicons?sz=64&domain="+encodeURIComponent(domain);
+    icon.append(logo);meta.prepend(icon);
+  }
   a.append(
-    el("small", [r.source, date || domain].join(" · ")),
+    meta,
     el("h3", r.title || domain),
   );
   if (!feed && r.text) a.append(el("p", r.text));
@@ -175,7 +179,7 @@ function card(r, feed) {
 }
 function list(rows, feed = false) {
   const wrap = el("div", null, feed ? "grid" : filter === "Immagini" ? "image-grid" : "results");
-  if (!rows.length) wrap.append(el("p", "Nessun elemento da mostrare.", "msg"));
+  if (!rows.length) wrap.append(el("p", "Nessun risultato in questa sezione. Prova con meno parole o cambia categoria.", "msg"));
   for (const r of rows) { const item=card(r, feed); if (item.childElementCount) wrap.append(item); }
   out.append(wrap);
 }
@@ -249,8 +253,9 @@ function kind(r) {
 function render() {
   reset("results");
   const rows = results.filter((r) => filter === "Tutti" || kind(r) === filter);
-  heading("Risultati per “"+current+"”", rows.length + " risultati");
-  const share=btn("Condividi ricerca",async()=>{try{await navigator.clipboard.writeText(location.href);share.textContent="Link copiato";}catch{prompt("Copia il link",location.href);}},"tag"); out.append(share);
+  heading(correction||current, rows.length + (rows.length===1?" risultato":" risultati"));
+  if(correction)out.append(el("p","Ricerca corretta per “"+current+"”","corrected"));
+  const share=btn("Condividi ricerca",async()=>{try{await navigator.clipboard.writeText(location.href);share.textContent="Link copiato";}catch{prompt("Copia il link",location.href);}},"tag"); out.querySelector(".row").append(share);
   tabs(
     lite ? ["Tutti", "Web", "Immagini", "Libri", "Notizie"] : ["Tutti", "Web", "Notizie", "Onion"],
     filter,
@@ -263,34 +268,7 @@ function render() {
       render();
     },
   );
-  if (errors.length)
-    out.append(
-      el(
-        "p",
-        "Fonti non disponibili: " +
-          errors.map((n) => sources[n] || n).join(", "),
-        "msg",
-      ),
-    );
-  if (lite) {
-    const links = el("div", null, "filters");
-    links.append("Cerca anche su");
-    for (const [name, url] of Object.entries({
-      Google: "https://www.google.com/search?q=",
-      Bing: "https://www.bing.com/search?q=",
-      DuckDuckGo: "https://duckduckgo.com/?q=",
-      Ecosia: "https://www.ecosia.org/search?q=",
-      Qwant: "https://www.qwant.com/?q=",
-      Ahmia: "https://ahmia.fi/search/?q=",
-    })) {
-      const a = el("a", name + " ↗", "tag");
-      a.href = url + encodeURIComponent(current);
-      a.rel = "noreferrer";
-      a.target = "_blank";
-      links.append(a);
-    }
-    out.append(links);
-  }
+  if(errors.length)out.append(btn("Ricerca parziale · Riprova",()=>search(current),"tag"));
   if (related.length) tabs(related, null, (n) => search(n));
   list(rows);
   if (
@@ -317,14 +295,14 @@ async function search(q, lucky = false, n = 1) {
   $("#clear").hidden=false; suggestions.hidden=true;
   if(n===1){const url=new URL(location.href);url.searchParams.set("q",q);if(url.href!==location.href)history.pushState(null,"",url); if(remember){historyItems=[q,...historyItems.filter(x=>x!==q)].slice(0,30);write("orionHistory",historyItems);} }
   if (n === 1) {
-    results = [];
+    window.scrollTo(0,0); results = [];
     filter = nextFilter;
     nextFilter = "Tutti";
     related = [];
   }
   reset("results");
   const status = el("p", "Ricerca in corso…", "msg");
-  out.append(status);
+  status.classList.add("waiting");out.append(status);
   const data = new URLSearchParams({ q, page: n });
   for (const k of enabled) data.append("source", k);
   if(lite && filter==="Libri" && !enabled.includes("books"))data.append("source","books");
@@ -336,7 +314,7 @@ async function search(q, lucky = false, n = 1) {
     if (!res.ok) throw Error();
     const d = await res.json();
     if (id !== serial) return;
-    errors = d.errors || [];
+    correction=d.corrected||""; errors = d.errors || [];
     related = d.suggest || [];
     page = n;
     if (lucky) {
@@ -349,8 +327,7 @@ async function search(q, lucky = false, n = 1) {
       }
     }
     const old = results.length;
-    for (const r of d.rows)
-      if (!results.some((i) => i.url === r.url)) results.push(r);
+    results=lite?uniqueRows([...results,...d.rows]):[...results,...d.rows];
     render();
     if (n > 1) {
       if (results.length === old) {
@@ -388,3 +365,4 @@ function promoCalendar() {
 }
 promoCalendar();
 setInterval(promoCalendar, 15000);
+

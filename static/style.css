@@ -653,3 +653,36 @@ header{padding-top:61px}nav{inset:12px 12px auto;gap:4px}nav a{font-size:17px}na
 .compact header{padding-top:65px}footer{margin-top:30px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+
+
+/* Search reading layout */
+body.compact:before,body.compact[data-theme]:before{background:linear-gradient(180deg,#07192de8,#061425f7 420px);backdrop-filter:blur(12px)}
+.compact #horizon-fest{display:none!important}
+.compact header,.compact main{width:min(860px,92%);margin:0 auto;padding-inline:0}
+.compact nav{max-width:860px;margin-inline:auto;inset:16px 4% auto}
+.compact form{width:100%;max-width:none;margin-inline:auto}
+.compact header{padding-top:76px}
+.compact .bar{border-radius:20px;min-height:56px;padding-block:6px}
+.compact .go{height:42px;width:42px;border-radius:14px}
+.compact .row{display:flex;align-items:center;justify-content:start;flex-wrap:wrap;gap:8px 14px}
+.compact .row h2{font-size:24px;min-width:0;max-width:100%;letter-spacing:-.5px}
+.compact .row small{color:#bcd3e8}
+.compact .row .tag{margin-left:auto;font-size:12px;padding:8px 12px;color:#c5e1fc}
+.compact .filters{max-width:100%;background:#10233b;display:flex;gap:3px;overflow:auto;flex-wrap:nowrap}
+.compact .filters button{min-height:38px;flex-shrink:0}
+.compact .filters .active{background:#c9ecff;color:#09203c}
+.compact .results article{background:#102339;border:1px solid #263d56;padding:20px 60px 20px 23px;margin:12px 0;border-radius:18px;overflow-wrap:anywhere;transition:background .16s,border-color .16s}
+.compact .results article:hover{background:#142c46;border-color:#487295}
+.compact article small{display:flex;align-items:center;gap:9px;color:#bdd2e5;font-size:13px;padding:0;text-transform:none;letter-spacing:0}
+.compact article .site-icon{display:inline-grid;flex:0 0 25px;place-items:center;position:relative;width:25px;height:25px;background:#ecf5ff;color:#10324c;border-radius:8px;font-size:13px;font-weight:700}
+.compact article .site-icon.ready{color:transparent}
+.compact article .site-icon img{position:absolute;width:17px;height:17px;margin:0;float:none;inset:4px;border-radius:3px;object-fit:contain;background:none}
+.compact .results h3{font-size:20px;line-height:1.32;color:#9addff;margin:9px 0 6px}
+.compact .results a:visited h3{color:#cebdff}
+.compact .results p{font-size:15px;line-height:1.6;color:#e1e9f1;margin:0}
+.compact .results a{display:block}
+.corrected{color:#a7c8de;margin:0 0 10px}
+.waiting{padding:18px;background:#102339;border-radius:16px}
+.waiting:before{content:"";display:inline-block;width:12px;height:12px;border:2px solid #7bbcdf;border-top-color:transparent;border-radius:50%;margin-right:12px;animation:orion-load .8s linear infinite}
+@keyframes orion-load{to{transform:rotate(360deg)}}
+@media(max-width:600px){.compact .row h2{font-size:21px}.compact .row .tag{font-size:11px;padding:7px}.compact .results article{padding:16px}.compact .results small{padding-right:36px}.compact .results h3{font-size:18px}.compact .filters{width:100%}.compact .filters button{padding:8px 9px}.compact .results p{font-size:14px}.compact .image-grid small{font-size:10px;overflow-wrap:anywhere}.compact .image-grid .site-icon{display:none}}
