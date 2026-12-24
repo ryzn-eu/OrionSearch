@@ -11,7 +11,8 @@ import requests
 from bs4 import BeautifulSoup
 from flask import Flask, jsonify, request
 
-app = Flask(__name__)
+app = Flask(__name__, instance_relative_config=True)
+app.config.from_pyfile("preview.cfg", silent=True)
 app.config["MAX_CONTENT_LENGTH"] = 4096
 pool = ThreadPoolExecutor(20)
 meta = os.getenv("META", "http://127.0.0.1:8900")
@@ -38,11 +39,14 @@ lock = Lock()
 
 @app.after_request
 def secure(r):
+    ancestors = "'none'"
+    if app.config.get("CHATGPT_PREVIEW") and request.environ.get("SERVER_PORT") == "3000":
+        ancestors = "'self' https://chatgpt.com https://*.chatgpt.com https://chatgpt.site"
     r.headers.update(
         {
             "Referrer-Policy": "no-referrer",
             "X-Content-Type-Options": "nosniff",
-            "Content-Security-Policy": "default-src 'self'; img-src 'self' https:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+            "Content-Security-Policy": f"default-src 'self'; img-src 'self' https:; object-src 'none'; base-uri 'none'; frame-ancestors {ancestors}",
             "Cache-Control": "no-store",
         }
     )
