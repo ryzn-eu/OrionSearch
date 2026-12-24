@@ -22,7 +22,7 @@ export default {async fetch(req,env,ctx){
  const u=new URL(req.url),q=(u.searchParams.get('q')||'').trim(),p=Number(u.searchParams.get('page')||1),o=req.headers.get('Origin');
  const headers={'Access-Control-Allow-Origin':origins.includes(o)?o:origins[0],'Vary':'Origin','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
  if(req.method!=='GET'||u.pathname!='/search'||!q||q.length>240||!Number.isInteger(p)||p<1||p>10||o&&!origins.includes(o))return new Response('Bad request',{status:400,headers});
- const key=new Request(u.origin+'/v4?'+new URLSearchParams({q,page:p}));
+ const key=new Request(u.origin+'/v5?'+new URLSearchParams({q,page:p}));
  const cached=await caches.default.match(key);
  if(cached)return Response.json(await cached.json(),{headers});
  const common='natale natalizio capodanno cioccolato milano firenze torino napoli venezia bologna palermo italia europa ristorante ristoranti oroscopo ricette dolci immagini telefono cinema notizie tecnologia computer internet calcio musica orionsearch automobile viaggio viaggi vacanze wikipedia meteo previsioni giochi università diretta regali bambini'.split(' ');
@@ -50,6 +50,7 @@ export default {async fetch(req,env,ctx){
  let items=[],item;
  await new HTMLRewriter().on('div.algo',{element(){item={title:'',text:''};items.push(item)}}).on('div.algo h3 a',{element(e){let href=e.getAttribute('href')||'';let m=href.match(/\/RU=([^/]+)/);if(item)item.url=link(m?decodeURIComponent(m[1]):href)},text(t){if(item)item.title+=t.text}}).on('div.algo .compText',{text(t){if(item)item.text+=t.text}}).transform(r).text();
  return items.map(i=>({...i,title:clean(i.title),text:clean(i.text)}))}]);
+ sources.push(['https://it.wikipedia.org/w/api.php?action=query&generator=search&gsrnamespace=0&gsrsearch='+query+'&gsroffset='+off+'&gsrlimit=10&prop=pageimages&piprop=thumbnail%7Cname&pithumbsize=480&format=json',async r=>Object.values((await r.json()).query?.pages||{}).flatMap(i=>i.thumbnail&&i.pageimage?[{title:i.title,kind:'Immagini',url:'https://it.wikipedia.org/wiki/File:'+encodeURIComponent(i.pageimage),image:i.thumbnail.source}]:[])]);
  const counts=[];
  const groups=await Promise.all(sources.map(async ([url,parse],i)=>{
  try{const r=await fetch(url,{headers:{'User-Agent':'OrionSearch/1.0 (+https://orionsearch.it/)','Accept-Language':'it-IT,it;q=0.9'},signal:AbortSignal.timeout(4200)});
