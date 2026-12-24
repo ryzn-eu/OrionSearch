@@ -1,0 +1,17 @@
+services:
+  orion:
+    build: .
+    ports: ["127.0.0.1:8177:8000"]
+    environment:
+      META: http://meta:8080
+      NO_PROXY: "meta,localhost,127.0.0.1"
+      no_proxy: "meta,localhost,127.0.0.1"
+    depends_on: [meta]
+    restart: unless-stopped
+  meta:
+    image: searxng/searxng@sha256:12a3ae4fb007c08a874606c05d9ba6d1a54e071c7dd1774c7929b3a4e53c8464
+    volumes:
+      - ./settings.yml:/etc/searxng/settings.yml:ro
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?Set SEARXNG_SECRET in .env}
+    restart: unless-stopped

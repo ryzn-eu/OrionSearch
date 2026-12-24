@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orion!</title>
+    <link rel="stylesheet" href="static/style.css" />
+    <script defer src="pages.js"></script>
+    <script defer src="static/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="./" class="home">✧ &nbsp; Orion!</a
+        ><button id="saved">Salvati</button><button id="prefs">Fonti ☷</button>
+      </nav>
+      <a
+        class="sky"
+        href="https://wd-globalhorizon.com/santatracker/"
+        aria-label="Orion! Natale · Apri Santa Tracker"
+        ><span>Orion<i>!</i></span></a
+      >
+      <form role="search">
+        <div class="bar">
+          <svg
+            width="23"
+            height="23"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <circle cx="10" cy="10" r="7" />
+            <path d="M15 15L22 22" /></svg
+          ><input
+            id="q"
+            type="search"
+            aria-label="Cerca con Orion!"
+            placeholder="Cerca sul web…"
+            maxlength="240"
+            required
+            autocomplete="off"
+          /><button type="submit" class="go" aria-label="Cerca">→</button>
+        </div>
+        <div class="actions">
+          <button>Cerca con Orion!</button
+          ><button id="lucky" type="button">✦ &nbsp; Mi sento fortunato</button>
+        </div>
+      </form>
+    </header>
+    <main>
+      <a class="promo" href="https://wd-globalhorizon.com/santatracker/"
+        ><span class="star">✴</span>
+        <div>
+          <b>Santa Tracker</b
+          ><span>Segui il viaggio di Babbo Natale in 3D</span>
+        </div>
+        <strong>Segui la slitta &nbsp; →</strong></a
+      >
+      <section id="content" aria-live="polite"></section>
+    </main>
+    <dialog>
+      <button id="close" aria-label="Chiudi">×</button>
+      <h2>Fonti di ricerca</h2>
+      <p>
+        Le parole cercate vengono inviate ai servizi selezionati. Le risposte
+        dipendono dalla loro disponibilità.
+      </p>
+      <div id="sources"></div>
+      <p>
+        Edizione GitHub Pages. La ricerca integrata usa Wikipedia, Open Library
+        e i titoli salvati. Gli altri motori si aprono in una scheda separata.
+      </p>
+      <button id="apply">Applica</button>
+    </dialog>
+  </body>
+</html>
