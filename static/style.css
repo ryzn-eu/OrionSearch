@@ -422,3 +422,4 @@ a.tag {
   border-radius: 20px;
   white-space: nowrap;
 }
+.promo[hidden]{display:none}

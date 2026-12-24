@@ -348,3 +348,10 @@ document.onkeydown = (e) => {
   }
 };
 home();
+
+function promoCalendar(){
+ const today=new Date()
+ document.querySelector('.promo').hidden=today.getMonth()===11 && today.getDate()>=26 && today.getDate()<=30
+}
+promoCalendar()
+setInterval(promoCalendar,15000)
