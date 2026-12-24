@@ -3,7 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Orion!</title>
+    <title>Orion! — Cerca, scopri, esplora</title>
+    <meta name="description" content="Orion! Il motore di ricerca gratuito di Horizon: risultati, notizie, immagini, libri e preferiti." />
+    <meta name="theme-color" content="#081426" />
     <script defer src="/static/horizon-holidays.js"></script>
     <link rel="stylesheet" href="/static/style.css" />
     <script defer src="/static/calendar.js"></script>
@@ -13,11 +15,11 @@
     <header>
       <nav>
         <a href="/" class="home">✧ &nbsp; Orion!</a
-        ><button id="saved">Salvati</button><button id="prefs">Fonti ☷</button>
+        ><button id="saved" title="Risultati salvati">☆ <span>Salvati</span></button><button id="history" title="Ricerche recenti">◷ <span>Cronologia</span></button><button id="prefs" title="Fonti e preferenze">☷ <span>Fonti</span></button>
       </nav>
       <a
         class="sky"
-        href="https://wd-globalhorizon.com/santatracker/"
+        href="https://sb-horizon.eu/santatracker/"
         aria-label="Orion! Natale · Apri Santa Tracker"
         ><span>Orion<i>!</i></span></a
       >
@@ -41,17 +43,26 @@
             maxlength="240"
             required
             autocomplete="off"
-          /><button type="submit" class="go" aria-label="Cerca">→</button>
+            spellcheck="false"
+          /><button type="button" class="clear" id="clear" aria-label="Cancella ricerca" hidden>×</button><button type="submit" class="go" aria-label="Cerca">→</button>
         </div>
+        <div id="suggestions" class="suggestions" hidden></div>
         <div class="actions">
           <button>Cerca con Orion!</button
           ><button id="lucky" type="button">✦ &nbsp; Mi sento fortunato</button>
         </div>
       </form>
+      <div class="quick-tools" aria-label="Servizi Orion">
+        <a href="https://orion-ai.it/" target="_blank" rel="noopener noreferrer"><span>✦</span>Orion AI</a>
+        <a href="https://sb-horizon.eu/santatracker/"><span>❄</span>Santa Tracker</a>
+        <button id="browse-news" type="button"><span>▤</span>Notizie</button>
+        <button id="browse-books" type="button"><span>▥</span>Libri</button>
+        <button id="browse-images" type="button"><span>▧</span>Immagini</button>
+      </div>
     </header>
     <main>
-      <a class="promo" href="https://wd-globalhorizon.com/santatracker/"
-        ><span class="star">✴</span>
+      <a class="promo" href="https://sb-horizon.eu/santatracker/"
+        ><span class="star" aria-hidden="true">❄</span>
         <div>
           <b>Santa Tracker</b
           ><span>Segui il viaggio di Babbo Natale in 3D</span>
@@ -59,6 +70,7 @@
         <strong>Segui la slitta &nbsp; →</strong></a
       >
       <section id="content" aria-live="polite"></section>
+      <footer><span>Orion! · Horizon</span><span>Ricerca gratuita • <button type="button" id="privacy">Privacy e cronologia</button></span></footer>
     </main>
     <dialog>
       <button id="close" aria-label="Chiudi">×</button>
@@ -72,6 +84,8 @@
         Ahmia cerca indirizzi .onion attraverso il web pubblico. La ricerca non
         è anonima. Per visitare i siti serve Tor Browser.
       </p>
+      <label class="prefline"><input type="checkbox" id="remember"> Memorizza le ricerche sul dispositivo</label>
+      <label class="prefline"><input type="checkbox" id="motion"> Riduci gli effetti visivi</label>
       <button id="apply">Applica</button>
     </dialog>
   </body>

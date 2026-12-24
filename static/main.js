@@ -4,7 +4,7 @@ const $ = (s) => document.querySelector(s),
   dialog = $("dialog");
 const lite = typeof staticSearch === "function";
 const sources = lite
-  ? { wikipedia: "Wikipedia", books: "Open Library", News: "Notizie locali" }
+  ? { wikipedia: "Wikipedia", books: "Open Library", images: "Wikimedia Commons", News: "Notizie locali" }
   : {
       google: "Google",
       bing: "Bing",
@@ -39,6 +39,8 @@ let enabled = read(
     (k) => !["Ahmia", "mojeek", "startpage", "yahoo"].includes(k),
   ),
 );
+if (lite && !read("orionSourcesV2", false)) { if (!enabled.includes("images")) enabled.push("images"); write("orionSourcesV2", true); write("pagesSources", enabled); }
+let historyItems = read("orionHistory", []), remember = read("orionRemember", true), reduced = read("orionReduced", false), nextFilter = "Tutti";
 let saved = read("stars", []),
   serial = 0,
   news = [],
@@ -69,6 +71,10 @@ for (const [id, title] of Object.entries(sources)) {
   $("#sources").append(l);
 }
 $("#prefs").onclick = () => dialog.showModal();
+$("#privacy").onclick = () => dialog.showModal();
+$("#remember").checked = remember;
+$("#motion").checked = reduced;
+document.body.classList.toggle("reduced",reduced);
 $("#close").onclick = () => dialog.close();
 dialog.onclose = () =>
   document
@@ -81,6 +87,11 @@ $("#apply").onclick = () => {
   );
   if (!next.length) return alert("Scegli almeno una fonte");
   enabled = next;
+  remember = $("#remember").checked;
+  reduced = $("#motion").checked;
+  write("orionRemember", remember); write("orionReduced", reduced);
+  document.body.classList.toggle("reduced", reduced);
+  if (!remember) { historyItems=[]; write("orionHistory", historyItems); }
   write(lite ? "pagesSources" : "engines", enabled);
   dialog.close();
   if (current) search(current);
@@ -100,18 +111,18 @@ function card(r, feed) {
   const box = el("article"),
     a = el(r.onion ? "div" : "a");
   if (!r.onion) {
+    if (!/^https?:\/\//i.test(r.url)) return box;
     a.href = r.url;
     a.rel = "noopener noreferrer";
     a.target = "_blank";
   }
   if (feed) box.dataset.publisher = r.source;
-  if (feed && r.image) {
+  if ((feed || r.kind === "Immagini" || r.kind === "Libri") && r.image) {
     const img = el("img");
     img.alt = "";
     img.loading = "lazy";
     img.onerror = () => img.remove();
-    img.src = r.image;
-    a.append(img);
+    if (/^https:\/\//i.test(r.image)) { img.referrerPolicy = "no-referrer"; img.src = r.image; a.append(img); }
   }
   const date = r.date
     ? new Date(r.date * 1000).toLocaleString("it-IT", {
@@ -119,7 +130,8 @@ function card(r, feed) {
         timeStyle: "short",
       })
     : "";
-  const domain = new URL(r.url).hostname;
+  let domain = r.source || "Fonte";
+  try { domain = new URL(r.url).hostname; } catch {}
   a.append(
     el("small", [r.source, date || domain].join(" · ")),
     el("h3", r.title || domain),
@@ -162,9 +174,9 @@ function card(r, feed) {
   return box;
 }
 function list(rows, feed = false) {
-  const wrap = el("div", null, feed ? "grid" : "results");
+  const wrap = el("div", null, feed ? "grid" : filter === "Immagini" ? "image-grid" : "results");
   if (!rows.length) wrap.append(el("p", "Nessun elemento da mostrare.", "msg"));
-  for (const r of rows) wrap.append(card(r, feed));
+  for (const r of rows) { const item=card(r, feed); if (item.childElementCount) wrap.append(item); }
   out.append(wrap);
 }
 function reset(view) {
@@ -176,10 +188,21 @@ function showSaved() {
   serial++;
   current = "";
   reset("saved");
-  heading("Salvati", "Su questo dispositivo");
+  heading("Salvati", "Su questo dispositivo · " + saved.length);
+  if(saved.length) out.append(btn("Svuota salvati",()=>{ if(confirm("Rimuovere tutti gli elementi salvati?")) { saved=[]; write("stars",saved); showSaved(); } },"tag"));
   list(saved);
 }
 $("#saved").onclick = showSaved;
+function showHistory(){ serial++; current=""; reset("history"); heading("Cronologia", "Solo su questo dispositivo"); if(!historyItems.length) out.append(el("p","Nessuna ricerca recente.","msg")); else { const list=el("div",null,"history-list"); for(const q of historyItems){const row=el("div",null,"history-row"); row.append(btn(q,()=>search(q)),btn("×",()=>{historyItems=historyItems.filter(x=>x!==q);write("orionHistory",historyItems);showHistory();})); list.append(row);} out.append(list,btn("Cancella cronologia",()=>{historyItems=[];write("orionHistory",historyItems);showHistory();},"tag")); }}
+$("#history").onclick=showHistory;
+const suggestions=$("#suggestions");
+function suggestLocal(){ const query=input.value.trim().toLowerCase(); suggestions.replaceChildren(); const matches=historyItems.filter(q=>!query || q.toLowerCase().includes(query)).slice(0,5); suggestions.hidden=!matches.length || document.activeElement!==input; for(const q of matches){ const b=btn("◷  "+q,()=>{suggestions.hidden=true;search(q);}); b.type="button"; suggestions.append(b); } }
+input.addEventListener("input",()=>{$("#clear").hidden=!input.value;suggestLocal();});
+input.addEventListener("focus",suggestLocal);
+input.addEventListener("blur",()=>setTimeout(()=>{if(!suggestions.contains(document.activeElement))suggestions.hidden=true;},150));
+$("#clear").onclick=()=>{input.value="";input.focus();$("#clear").hidden=true;suggestLocal();};
+$("#browse-news").onclick=()=>{if(input.value.trim()){nextFilter="Notizie";search(input.value);} else {home();document.querySelector("main").scrollIntoView({behavior:reduced?"instant":"smooth"});}};
+for(const [id,kind] of [["#browse-books","Libri"],["#browse-images","Immagini"]]) $(id).onclick=()=>{ if(!lite){ const q=input.value.trim();if(q) window.open(kind==="Libri"?"https://openlibrary.org/search?q="+encodeURIComponent(q):"https://commons.wikimedia.org/w/index.php?search="+encodeURIComponent(q),"_blank","noopener");else input.focus();return;} nextFilter=kind;if(input.value.trim())search(input.value);else{input.placeholder=kind==="Libri"?"Cerca un libro…":"Cerca un’immagine…";input.focus();} };
 function renderFeed(tab = "In primo piano") {
   reset("home");
   heading(
@@ -217,18 +240,19 @@ async function home() {
   }
 }
 function kind(r) {
-  return r.onion
+  return r.kind || (r.onion
     ? "Onion"
     : r.news || r.source === "Google News"
       ? "Notizie"
-      : "Web";
+      : "Web");
 }
 function render() {
   reset("results");
   const rows = results.filter((r) => filter === "Tutti" || kind(r) === filter);
-  heading("Risultati", rows.length + " trovati");
+  heading("Risultati per “"+current+"”", rows.length + " risultati");
+  const share=btn("Condividi ricerca",async()=>{try{await navigator.clipboard.writeText(location.href);share.textContent="Link copiato";}catch{prompt("Copia il link",location.href);}},"tag"); out.append(share);
   tabs(
-    lite ? ["Tutti", "Web", "Notizie"] : ["Tutti", "Web", "Notizie", "Onion"],
+    lite ? ["Tutti", "Web", "Immagini", "Libri", "Notizie"] : ["Tutti", "Web", "Notizie", "Onion"],
     filter,
     (n) => {
       if (n === "Onion" && !enabled.includes("Ahmia")) {
@@ -271,12 +295,12 @@ function render() {
   list(rows);
   if (
     page < 10 &&
-    results.some((r) => kind(r) === "Web") &&
-    ["Tutti", "Web"].includes(filter)
+    results.some((r) => ["Web","Libri","Immagini"].includes(kind(r))) &&
+    ["Tutti", "Web", "Libri", "Immagini"].includes(filter)
   )
     out.append(
       btn(
-        "Altri risultati web",
+        "Altri risultati",
         () => search(current, false, page + 1),
         "more",
       ),
@@ -290,9 +314,12 @@ async function search(q, lucky = false, n = 1) {
   }
   const id = ++serial;
   input.value = current = q;
+  $("#clear").hidden=false; suggestions.hidden=true;
+  if(n===1){const url=new URL(location.href);url.searchParams.set("q",q);if(url.href!==location.href)history.pushState(null,"",url); if(remember){historyItems=[q,...historyItems.filter(x=>x!==q)].slice(0,30);write("orionHistory",historyItems);} }
   if (n === 1) {
     results = [];
-    filter = "Tutti";
+    filter = nextFilter;
+    nextFilter = "Tutti";
     related = [];
   }
   reset("results");
@@ -300,6 +327,8 @@ async function search(q, lucky = false, n = 1) {
   out.append(status);
   const data = new URLSearchParams({ q, page: n });
   for (const k of enabled) data.append("source", k);
+  if(lite && filter==="Libri" && !enabled.includes("books"))data.append("source","books");
+  if(lite && filter==="Immagini" && !enabled.includes("images"))data.append("source","images");
   try {
     const res = lite
       ? await staticSearch(data)
@@ -307,8 +336,8 @@ async function search(q, lucky = false, n = 1) {
     if (!res.ok) throw Error();
     const d = await res.json();
     if (id !== serial) return;
-    errors = d.errors;
-    related = d.suggest;
+    errors = d.errors || [];
+    related = d.suggest || [];
     page = n;
     if (lucky) {
       const first = d.rows.find(
@@ -348,7 +377,9 @@ document.onkeydown = (e) => {
     input.focus();
   }
 };
-home();
+const initialQuery=new URL(location.href).searchParams.get("q");
+if(initialQuery) search(initialQuery); else home();
+window.addEventListener("popstate",()=>{const q=new URL(location.href).searchParams.get("q"); if(q) search(q); else {input.value="";$("#clear").hidden=true;home();}});
 
 function promoCalendar() {
   const today = new Date();

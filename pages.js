@@ -48,13 +48,27 @@ async function staticSearch(data) {
             title: i.title,
             url: "https://openlibrary.org" + i.key,
             source: "Open Library",
+            kind: "Libri",
+            image: i.cover_i ? "https://covers.openlibrary.org/b/id/" + Number(i.cover_i) + "-M.jpg" : "",
             text: (i.author_name || []).join(", "),
           })),
       ),
     );
+  if (sources.includes("images"))
+    tasks.push(read("Wikimedia Commons", "https://commons.wikimedia.org/w/api.php?" +
+      new URLSearchParams({action:"query", generator:"search", gsrsearch:q, gsrnamespace:6,
+        gsrlimit:12, gsroffset:(page-1)*12, prop:"imageinfo", iiprop:"url|mime", iiurlwidth:480,
+        origin:"*", format:"json"}),
+      d=>Object.values(d.query?.pages || {}).flatMap(i=>{
+        const info=i.imageinfo?.[0];
+        if(!info?.mime?.startsWith("image/") || !info.thumburl) return [];
+        return [{title:i.title.replace(/^File:/,""),url:info.descriptionurl,
+          image:info.thumburl,source:"Wikimedia Commons",kind:"Immagini",text:"Apri la pagina del file per consultare autore e licenza."}];
+      })));
   await Promise.all(tasks);
   if (page === 1 && sources.includes("News")) {
-    const feed = news.length ? news : await (await fetch("news.json")).json();
+    let feed = news;
+    if (!feed.length) try { const r=await fetch("news.json",{signal:AbortSignal.timeout(7000)}); if(r.ok) feed=await r.json(); } catch { errors.push("News"); }
     rows.push(
       ...feed
         .filter((r) =>
