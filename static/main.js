@@ -319,7 +319,7 @@ async function search(q, lucky = false, n = 1) {
     page = n;
     if (lucky) {
       const first = d.rows.find(
-        (r) => !r.onion && r.url.startsWith("https://"),
+        (r) => !r.onion && !r.supplementary && r.url.startsWith("https://"),
       );
       if (first) {
         location.assign(first.url);
