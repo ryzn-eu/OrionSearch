@@ -65,8 +65,7 @@ async function fallbackSearch(data) {
         return [{title:i.title.replace(/^File:/,""),url:info.descriptionurl,
           image:info.thumburl,source:"Wikimedia Commons",kind:"Immagini",text:"Apri la pagina del file per consultare autore e licenza."}];
       })));
-  await Promise.all(tasks);
-  if (page === 1 && sources.includes("News")) {
+  if (page === 1 && sources.includes("News")) tasks.push((async () => {
     let feed = news;
     if (!feed.length) try { const r=await fetch("news.json",{signal:AbortSignal.timeout(7000)}); if(r.ok) feed=await r.json(); } catch { errors.push("News"); }
     rows.push(
@@ -79,7 +78,8 @@ async function fallbackSearch(data) {
         )
         .map((r) => ({ ...r, news: true })),
     );
-  }
+  })());
+  await Promise.all(tasks);
   return Response.json({ rows, errors, suggest: [] });
 }
 
@@ -173,7 +173,13 @@ async function webIndex(q,page,ms) {
     return {rows:uniqueRows(d.rows.filter(r=>r && typeof r.title==='string')),corrected:typeof d.corrected==='string'?d.corrected:''};
   }finally{clearTimeout(timeout)}
 }
-async function staticSearch(data){
+// Keep successful searches in this tab only. Never cache fallback responses.
+const recentSearches = new Map();
+async function staticSearch(data, onPartial){
+  const key = data.toString();
+  const cached = recentSearches.get(key);
+  if (cached && Date.now() < cached.expires) return Response.json(cached.result);
+  recentSearches.delete(key);
   const q=data.get('q'), page=Number(data.get('page'));
   let rows=[], corrected='',offline=false;
   try {
@@ -189,6 +195,7 @@ async function staticSearch(data){
   if(rows.filter(isWeb).length<3){
     const term=corrected||q;
     const phrase=!offline && term.length<=238 && /^[\p{L}\p{N} ]+$/u.test(term) && term.includes(' ');
+    if(rows.length) onPartial?.(rows);
     const [more,cited]=await Promise.all([
       phrase?webIndex('"'+term+'"',page,4800).then(d=>d.rows.filter(isWeb)).catch(()=>[]):[],
       citedSites(term,page).catch(()=>[])
@@ -208,5 +215,10 @@ async function staticSearch(data){
   }
   rows=uniqueRows(rows);
   rows.sort((a,b)=>Number(!!(a.kind||a.news))-Number(!!(b.kind||b.news)));
-  return {ok:true,json:async()=>({rows,corrected,errors:offline?[1]:[]})}
+  const result={rows,corrected,errors:offline?[1]:[]};
+  if(!offline && rows.length){
+    recentSearches.set(key,{result,expires:Date.now()+60000});
+    if(recentSearches.size>20) recentSearches.delete(recentSearches.keys().next().value);
+  }
+  return Response.json(result);
 }

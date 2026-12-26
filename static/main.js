@@ -309,7 +309,13 @@ async function search(q, lucky = false, n = 1) {
   if(lite && filter==="Immagini" && !enabled.includes("images"))data.append("source","images");
   try {
     const res = lite
-      ? await staticSearch(data)
+      ? await staticSearch(data, partial => {
+          if (id !== serial || lucky || n !== 1) return;
+          const visible = partial.filter(r => filter === "Tutti" || kind(r) === filter);
+          if (!visible.length) return;
+          status.textContent = "Cerco altri risultati…";
+          list(visible);
+        })
       : await fetch("/api/search", { method: "POST", body: data });
     if (!res.ok) throw Error();
     const d = await res.json();

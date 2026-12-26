@@ -23,3 +23,29 @@ test('unrelated snippets and different model numbers do not match',async()=>{
 test('reject unsafe or irrelevant links',async()=>{
  assert.equal(await run('Roma',[wiki],[],['javascript:alert("Roma")','https://roma@example.it/','https://example.it/foo','https://roma.it/']),'https://roma.it/,'+wiki.url);
 });
+test('shows initial rows before citations finish and reuses only fresh results',async()=>{
+  let now=0, calls=0, release;
+  const gate=new Promise(resolve=>{release=resolve});
+  const ctx={URL,URLSearchParams,Response,AbortController,AbortSignal,setTimeout,clearTimeout,news:[],
+    Date:{now:()=>now},fetch:async raw=>{
+      calls++;
+      if(new URL(raw).hostname==='it.wikipedia.org'){
+        await gate;
+        return Response.json({query:{pages:[]}});
+      }
+      return Response.json({rows:[{title:'Roma',url:'https://roma.it/'}]});
+    }};
+  vm.runInNewContext(fs.readFileSync('pages.js','utf8'),ctx);
+  const data=new URLSearchParams({q:'Roma',page:1});
+  let preview;
+  const pending=ctx.staticSearch(data,rows=>{preview=rows});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(preview[0].url,'https://roma.it/');
+  release();
+  const first=await (await pending).json();
+  assert.deepEqual(await (await ctx.staticSearch(data)).json(),first);
+  assert.equal(calls,2);
+  now=61000;
+  await ctx.staticSearch(data);
+  assert.equal(calls,4);
+});
