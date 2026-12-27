@@ -6,23 +6,23 @@
     <title>Orion! — Cerca, scopri, esplora</title>
     <meta name="description" content="Orion! Il motore di ricerca gratuito di Horizon: risultati, notizie, immagini, libri e preferiti." />
     <meta name="theme-color" content="#081426" />
-    <script defer src="/static/horizon-holidays.js"></script>
+
     <link rel="stylesheet" href="/static/style.css" />
-    <script defer src="/static/calendar.js"></script>
-    <script defer src="/static/main.js"></script>
+    <script defer src="/static/calendar.js?v=41"></script>
+    <script defer src="/static/main.js?v=41"></script>
+  <link rel="stylesheet" href="/static/front.css?v=1" />
   </head>
   <body>
     <header>
       <nav>
-        <a href="/" class="home">✧ &nbsp; Orion!</a
-        ><button id="saved" title="Risultati salvati">☆ <span>Salvati</span></button><button id="history" title="Ricerche recenti">◷ <span>Cronologia</span></button><button id="prefs" title="Fonti e preferenze">☷ <span>Fonti</span></button>
+        <a href="./" class="home" aria-label="Orion! · Home"><svg width="38" height="32" viewBox="0 0 42 32" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="21" cy="16" r="13"/><ellipse cx="21" cy="16" rx="21" ry="5" transform="rotate(-25 21 16)"/></svg> Horizon</a>
+        <button id="saved" aria-label="Salvati">☆ <span>Salvati</span></button>
+        <button id="history" aria-label="Cronologia">◷ <span>Cronologia</span></button>
+        <button id="prefs" aria-label="Preferenze">⚙︎</button>
+        <a class="identity" href="https://ryzn-eu.github.io/Hrzid/" title="Accedi con Horizon ID" aria-label="Accedi con Horizon ID"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>Horizon ID</a>
       </nav>
-      <a
-        class="sky"
-        href="https://sb-horizon.eu/santatracker/"
-        aria-label="Orion! Natale · Apri Santa Tracker"
-        ><span>Orion<i>!</i></span></a
-      >
+      <div class="mast"><a class="sky" href="https://sb-horizon.eu/santatracker/#vi" aria-label="Orion! · Apri il viaggio di Maria e Giuseppe"></a>
+      <button id="dates" aria-label="Calendario dei doodle" title="Calendario dei doodle"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v6m8-6v6"/></svg></button></div>
       <form role="search">
         <div class="bar">
           <svg
@@ -44,31 +44,21 @@
             required
             autocomplete="off"
             spellcheck="false"
-          /><button type="button" class="clear" id="clear" aria-label="Cancella ricerca" hidden>×</button><button type="submit" class="go" aria-label="Cerca">→</button>
+          /><button type="button" class="clear" id="clear" aria-label="Cancella ricerca" hidden>×</button><button type="button" id="voice" hidden aria-label="Ricerca vocale"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button><button type="submit" class="go" aria-label="Cerca">→</button>
         </div>
         <div id="suggestions" class="suggestions" hidden></div>
-        <div class="actions">
-          <button>Cerca con Orion!</button
-          ><button id="lucky" type="button">✦ &nbsp; Mi sento fortunato</button>
-        </div>
+        <small id="speechStatus" role="status"></small>
       </form>
+      <a class="journey" href="https://sb-horizon.eu/santatracker/#vi"><span aria-hidden="true">✧</span><b>La Natività a Betlemme</b><strong>Rivivi il viaggio <span aria-hidden="true">→</span></strong></a>
       <div class="quick-tools" aria-label="Servizi Orion">
-        <a href="https://orion-ai.it/" target="_blank" rel="noopener noreferrer"><span>✦</span>Orion AI</a>
-        <a href="https://sb-horizon.eu/santatracker/"><span>❄</span>Santa Tracker</a>
         <button id="browse-news" type="button"><span>▤</span>Notizie</button>
-        <button id="browse-books" type="button"><span>▥</span>Libri</button>
         <button id="browse-images" type="button"><span>▧</span>Immagini</button>
+        <button id="browse-books" type="button"><span>▥</span>Libri</button>
+        <button id="lucky" type="button"><span>⚄</span>Mi sento fortunato</button>
+        <a href="https://orion-ai.it/" target="_blank" rel="noopener noreferrer"><span>✦</span>Orion AI</a>
       </div>
     </header>
     <main>
-      <a class="promo" href="https://sb-horizon.eu/santatracker/"
-        ><span class="star" aria-hidden="true">❄</span>
-        <div>
-          <b>Santa Tracker</b
-          ><span>Segui il viaggio di Babbo Natale in 3D</span>
-        </div>
-        <strong>Segui la slitta &nbsp; →</strong></a
-      >
       <section id="content" aria-live="polite"></section>
       <footer><span>Orion! · Horizon</span><span>Ricerca gratuita • <button type="button" id="privacy">Privacy e cronologia</button></span></footer>
     </main>
@@ -88,5 +78,7 @@
       <label class="prefline"><input type="checkbox" id="motion"> Riduci gli effetti visivi</label>
       <button id="apply">Applica</button>
     </dialog>
-  </body>
+  <dialog id="archive" aria-labelledby="archiveTitle"><button class="dismiss" aria-label="Chiudi">×</button><h2 id="archiveTitle">Doodle di Orion!</h2><label>Scegli un giorno <input type="date" id="day"></label><div id="preview"></div><p id="caption"></p><button id="today">Oggi</button></dialog>
+    <dialog id="topics" aria-labelledby="topicTitle"><button class="dismiss" aria-label="Chiudi">×</button><h2 id="topicTitle">Personalizza «Per te»</h2><p>Dai priorità ai tuoi argomenti preferiti su questo dispositivo.</p><div id="choices"></div><button id="confirm">Salva</button></dialog>
+</body>
 </html>

@@ -80,51 +80,73 @@ function logo(icon) {
     '</g><text x="129" y="130" fill="white" font-family="Georgia,serif" font-size="136" font-style="italic" letter-spacing="-7">rion<tspan fill="#ffda81">!</tspan></text></svg>'
   );
 }
-if (typeof document !== "undefined") {
-  const base = new URL(".", document.currentScript.src);
-  const sky = document.querySelector(".sky"),
-    back = document.createElement("img");
-  back.alt = "";
-  back.className = "wallpaper";
-  back.fetchPriority = "high";
-  document.body.prepend(back);
-  let last;
-  function refresh() {
-    const d = new Date();
-    if (d.toDateString() === last) return;
-    last = d.toDateString();
-    const [photo, name, icon] = scene(d);
-    back.src = new URL(
-      photo === "natale" ? "natale.webp" : "wall/" + photo + ".webp",
-      base,
-    );
-    document.body.dataset.theme = icon;
-    sky.title = "Orion! · " + name;
-    sky.setAttribute("aria-label", sky.title + " · Apri Santa Tracker");
-    if (icon === "snow") {
-      const image = new Image();
-      image.src = new URL("doodle.webp", base);
-      image.alt = "Orion!";
-      sky.replaceChildren(image);
-    } else sky.innerHTML = logo(icon);
-    const date = document.querySelector('[data-view="home"] .row small');
-    if (date)
-      date.textContent = d.toLocaleDateString("it-IT", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      });
-  }
-  function rollover() {
-    refresh();
-    const d = new Date();
-    setTimeout(
-      rollover,
-      new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d + 100,
-    );
-  }
-  rollover();
-  document.addEventListener("visibilitychange", refresh);
-  window.addEventListener("pageshow", refresh);
+function design(day) {
+  const key = (day.getMonth()+1)*100 + day.getDate();
+  const [photo, season, motif] = scene(day);
+  const number = Date.UTC(day.getFullYear(),day.getMonth(),day.getDate())/86400000;
+  const special = {
+    1225:0,1226:1,1227:0,1228:1,1229:2,1230:0,1231:3,
+    101:0,102:1,103:2,104:0,105:1,106:2
+  }[key];
+  const title = ["La Natività a Betlemme","I pastori di Betlemme","Il viaggio dei Magi","San Silvestro a Venezia"][special] || season;
+  return {photo, title, motif, number, special, key};
 }
-if (typeof module !== "undefined") module.exports = { scene, easter };
+if (typeof document !== "undefined") {
+  const base = new URL(".",document.currentScript.src);
+  const find = id => document.getElementById(id);
+  const sky = document.querySelector(".sky"), journey = document.querySelector(".journey");
+  const date = find("day"), archive = find("archive");
+  function paint(node, day) {
+    const {photo,title,motif,number,special} = design(day);
+    const art = special===0 ? "betlemme.webp" : special ? "feste.webp" : "wall/"+photo+".webp";
+    node.style.backgroundImage = 'url("'+new URL(art,base)+'")';
+    node.style.backgroundSize = special ? "100% 301%" : "cover";
+    node.style.backgroundPosition = special ? "center "+((special-1)*50)+"%" : "center";
+    node.innerHTML = special===undefined ? logo(motif) : "";
+    node.classList.toggle("lettered",special===undefined);
+    // A deterministic constellation for every local calendar date.
+    let seed = Math.abs(number)+1;
+    const random = () => (seed=seed*16807%2147483647)/2147483647;
+    const points = Array.from({length:7},(_,i)=>[25+i*21,12+random()*54]);
+    const dots = points.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.2"/>').join("");
+    node.insertAdjacentHTML("beforeend",'<svg class="stars" aria-hidden="true" viewBox="0 0 180 85"><polyline stroke="#ffe8b5" opacity=".7" fill="none" points="'+points.join(" ")+'"/>'+dots+'</svg>');
+    node.style.setProperty("--side",number%2 ? "7%" : "77%");
+    return title;
+  }
+  function preview(){
+    const d = new Date(date.value+"T12:00:00");
+    if(!isNaN(d)) find("caption").textContent=paint(find("preview"),d);
+  }
+  function today(){
+    const now=new Date();
+    date.value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+    preview();
+  }
+  date.oninput=preview;
+  find("today").onclick=today;
+  find("dates").onclick=()=>{today();archive.showModal()};
+  document.querySelectorAll(".dismiss").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+  let last;
+  function refresh(){
+    const d=new Date();
+    if(last===d.toDateString())return;
+    last=d.toDateString();
+    const {key,special}=design(d);
+    const title=paint(sky,d);
+    document.body.dataset.art=special ?? "daily";
+    journey.hidden=key<1201 && key>115;
+    sky.title="Orion! · "+title;
+    if(journey.hidden){
+      sky.href="#archive";
+      sky.onclick=e=>{e.preventDefault();find("dates").click()};
+    }else{
+      sky.href=journey.href;sky.onclick=null;
+      journey.querySelector("b").textContent=key>=1201&&key<1225?"Maria e Giuseppe verso Betlemme":"La Natività a Betlemme";
+      journey.querySelector("strong").firstChild.textContent=key>=1201&&key<1225?"Segui il viaggio ":"Rivivi il viaggio ";
+    }
+    sky.setAttribute("aria-label",sky.title+(journey.hidden?" · Calendario":" · Viaggio di Maria e Giuseppe"));
+  }
+  refresh();setInterval(refresh,30000);
+  document.addEventListener("visibilitychange",refresh);
+}
+if(typeof module!=="undefined") module.exports={scene,easter,design};

@@ -207,28 +207,6 @@ input.addEventListener("blur",()=>setTimeout(()=>{if(!suggestions.contains(docum
 $("#clear").onclick=()=>{input.value="";input.focus();$("#clear").hidden=true;suggestLocal();};
 $("#browse-news").onclick=()=>{if(input.value.trim()){nextFilter="Notizie";search(input.value);} else {home();document.querySelector("main").scrollIntoView({behavior:reduced?"instant":"smooth"});}};
 for(const [id,kind] of [["#browse-books","Libri"],["#browse-images","Immagini"]]) $(id).onclick=()=>{ if(!lite){ const q=input.value.trim();if(q) window.open(kind==="Libri"?"https://openlibrary.org/search?q="+encodeURIComponent(q):"https://commons.wikimedia.org/w/index.php?search="+encodeURIComponent(q),"_blank","noopener");else input.focus();return;} nextFilter=kind;if(input.value.trim())search(input.value);else{input.placeholder=kind==="Libri"?"Cerca un libro…":"Cerca un’immagine…";input.focus();} };
-function renderFeed(tab = "In primo piano") {
-  reset("home");
-  heading(
-    news[0]?.archived ? "Notizie salvate" : "Notizie",
-    new Date().toLocaleDateString("it-IT", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    }),
-  );
-  const groups = [...new Set(news.map((r) => r.source))];
-  tabs(["In primo piano", ...groups], tab, renderFeed);
-  let rows = news.filter((r) => r.source === tab);
-  if (tab === "In primo piano") {
-    const recent = news.filter((r) => news[0].date - r.date < 172800);
-    const first = groups
-      .map((s) => recent.find((r) => r.source === s && r.image))
-      .filter(Boolean);
-    rows = [...first, ...recent.filter((r) => !first.includes(r))].slice(0, 18);
-  }
-  list(rows, true);
-}
 async function home() {
   const id = ++serial;
   current = "";
@@ -364,11 +342,70 @@ const initialQuery=new URL(location.href).searchParams.get("q");
 if(initialQuery) search(initialQuery); else home();
 window.addEventListener("popstate",()=>{const q=new URL(location.href).searchParams.get("q"); if(q) search(q); else {input.value="";$("#clear").hidden=true;home();}});
 
-function promoCalendar() {
-  const today = new Date();
-  document.querySelector(".promo").hidden =
-    today.getMonth() === 11 && today.getDate() >= 26 && today.getDate() <= 30;
-}
-promoCalendar();
-setInterval(promoCalendar, 15000);
 
+const sections = [
+  ["Sport",/sport|calcio|serie [ab]\b|tennis|sci\b|motogp|formula 1|olimpi|inter\b|juve|milan\b|pallavolo|basket|sinner|campionato/i],
+  ["Tecnologia",/wired|tech|tecnolog|\bia\b|intelligenza artificiale|smartphone|digitale|computer|robot|internet|chip\b|apple|google|informatica|droni/i],
+  ["Scienza",/focus|scienz|spazio|astronom|medicina|ricerca|studio|clima|nasa|satellit|pianeta|salute/i],
+  ["Mondo",/mondo|esteri|ucrain|kiev|russia|putin|trump|stati uniti|\busa\b|gaza|israel|cisgiordania|francia|germania|londra|cina|iran|siria|spagna|europa|ester[oia]|africa|asia|mosca|parigi|new york|regno unito/i],
+  ["Cultura",/cinema|arte\b|film|musica|spettacoli|libri|cultura|teatro|concerto|museo/i],
+  ["Italia",/italia|cronaca|politica|regioni|roma\b|milan[o]|napoli|torino|bologna|venezia|palermo|meloni|quirinale|governo|manovra|carabinieri|polizia|sanremo/i]
+];
+function topic(row) {
+  const field=row.title+" "+row.url.split("/").slice(3).join(" ").replace(/[-_]/g," ");
+  return sections.find(([,re])=>re.test(field))?.[0] || ({Wired:"Tecnologia",Focus:"Scienza"})[row.source] || "Attualità";
+}
+let favorites=read("orionTopics",[]);
+const choices=$("#choices");
+for (const name of [...sections.map(s=>s[0]),"Attualità"]){
+  const l=el("label"),c=el("input");
+  c.type="checkbox";c.value=name;l.append(c,name);choices.append(l);
+}
+$("#confirm").onclick=()=>{
+  favorites=Array.from(choices.querySelectorAll(":checked"),c=>c.value);
+  write("orionTopics",favorites);$("#topics").close();renderFeed();
+};
+function renderFeed(tab="Per te"){
+  reset("home");
+  const bar=el("div",null,"headlines"),types=el("div",null,"subjects");
+  const items=new Map();
+  for(const row of news) if(/^https?:\/\//i.test(row.url)&&row.title&&!items.has(row.title)) items.set(row.title,{...row,topic:topic(row)});
+  const all=Array.from(items.values());
+  for(const name of ["Per te","Italia","Mondo","Tecnologia","Sport","Scienza","Cultura","Attualità"]){
+    if(name!=="Per te"&&!all.some(r=>r.topic===name))continue;
+    const b=btn(name,()=>{renderFeed(name);const current=$(".subjects .chosen");current.focus({preventScroll:true});current.parentNode.scrollLeft=current.offsetLeft-30},name===tab?"chosen":"");
+    b.setAttribute("aria-pressed",String(name===tab));types.append(b);
+  }
+  const prefs=btn("☷  Personalizza",()=>{
+    for(const c of choices.querySelectorAll("input"))c.checked=favorites.includes(c.value);
+    $("#topics").showModal();
+  },"customize");
+  bar.append(el("h2",news[0]?.archived?"Notizie salvate":"In primo piano"),types,prefs);out.append(bar);
+  const score=r=>(r.date||0)+(favorites.includes(r.topic)?86400:0)+(r.image?21600:0);
+  let rows=all.filter(r=>tab==="Per te"||r.topic===tab).sort((a,b)=>score(b)-score(a));
+  const lead=[];
+  for(const r of rows){
+    if(r.image&&!lead.some(l=>l.source===r.source)&&lead.length<2)lead.push(r);
+  }
+  rows=[...lead,...rows.filter(r=>!lead.includes(r))];
+  list(rows.slice(0,24),true);
+  const grid=out.querySelector(".grid");
+  if(rows.length>=4)grid.classList.add("magazine");
+  if(rows.length>24)out.append(btn("Altre notizie",e=>{
+    for(const row of rows.slice(24))grid.append(card(row,true));
+    e.currentTarget.remove();
+  },"more"));
+}
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(Speech){
+  $("#voice").hidden=false;
+  $("#voice").onclick=()=>{
+    const mic=new Speech(),status=$("#speechStatus");
+    mic.lang="it-IT";
+    mic.onstart=()=>status.textContent="Ti ascolto…";
+    mic.onresult=e=>{input.value=e.results[0][0].transcript;input.dispatchEvent(new Event("input"));input.focus()};
+    mic.onerror=()=>status.textContent="Microfono non disponibile. Puoi digitare la ricerca.";
+    mic.onend=()=>{if(status.textContent==="Ti ascolto…")status.textContent=""};
+    try{mic.start()}catch{mic.onerror()}
+  };
+}
